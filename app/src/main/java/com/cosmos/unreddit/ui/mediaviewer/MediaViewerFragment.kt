@@ -562,9 +562,9 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         private const val BUNDLE_KEY_TYPE = "BUNDLE_KEY_TYPE"
 
         fun newInstance(images: List<GalleryMedia>) = MediaViewerFragment().apply {
-            arguments = bundleOf(
-                BUNDLE_KEY_IMAGES to images
-            )
+            arguments = Bundle().apply {
+                putParcelableArrayList(BUNDLE_KEY_IMAGES, ArrayList(images))
+            }
         }
 
         fun newInstance(link: String, type: MediaType) = MediaViewerFragment().apply {

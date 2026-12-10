@@ -4,12 +4,23 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import com.cosmos.unreddit.R
 import com.cosmos.unreddit.data.model.Resource
 import com.cosmos.unreddit.databinding.ItemResourceStateBinding
 
 class ResourceStateAdapter(
     private val retry: () -> Unit
 ) : RecyclerView.Adapter<ResourceStateAdapter.ViewHolder>() {
+
+    var isOver18: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                if (displayResourceStateAsItem(resource)) {
+                    notifyItemChanged(0)
+                }
+            }
+        }
 
     var resource: Resource<Any>? = null
         set(resource) {
@@ -65,6 +76,21 @@ class ResourceStateAdapter(
             binding.loadingCradle.isVisible = resource is Resource.Loading
             binding.buttonRetry.isVisible = resource is Resource.Error
             binding.textError.isVisible = resource is Resource.Error
+
+            if (resource is Resource.Error) {
+                if (resource.code == 403) {
+                    val messageRes = if (isOver18) {
+                        R.string.comments_nsfw_restricted_message
+                    } else {
+                        R.string.comments_blocked_message
+                    }
+                    binding.textError.setText(messageRes)
+                    binding.buttonRetry.setText(R.string.comments_verify_action)
+                } else {
+                    binding.textError.setText(R.string.network_retry_message)
+                    binding.buttonRetry.setText(R.string.network_retry_action)
+                }
+            }
 
             val isEmpty = isEmpty(resource)
             binding.emptyData.isVisible = isEmpty

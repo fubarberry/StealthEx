@@ -141,6 +141,12 @@
 
     <string name="empty_data">Nothing to see here…</string>
     <string name="empty_data_subscriptions">You have no subscriptions yet.\nUse the search feature to look for Subreddits.</string>
+    <string name="empty_data_nsfw_hidden">NSFW content is hidden in Preferences.</string>
+    <string name="empty_data_nsfw_subreddit_restricted">Reddit restricts anonymous access to direct NSFW subreddits.\nPosts from this community may still appear in your Home feed or a multireddit.</string>
+    <string name="subreddit_nsfw_restricted_message">Reddit restricts anonymous access to this NSFW subreddit.</string>
+    <string name="comments_nsfw_restricted_message">Reddit restricts anonymous access to NSFW comments.</string>
+    <string name="comments_blocked_message">Blocked by Reddit verification.</string>
+    <string name="comments_verify_action">Verify</string>
 
     <string name="preference_category_ui">UI</string>
     <string name="preference_category_content">CONTENT</string>

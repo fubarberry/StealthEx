@@ -134,7 +134,9 @@ data class PostData(
     val mediaType: MediaType
         get() = when {
             isSelf -> MediaType.NO_MEDIA
-            isRedditGallery == true -> MediaType.REDDIT_GALLERY
+            isRedditGallery == true ||
+                    crossposts?.firstOrNull()?.isRedditGallery == true ||
+                    url.contains("reddit.com/gallery/", ignoreCase = true) -> MediaType.REDDIT_GALLERY
             domain.endsWith("streamable.com") -> MediaType.STREAMABLE
             domain.endsWith("redgifs.com", ignoreCase = true) ||
                     url.contains("redgifs.com", ignoreCase = true) -> MediaType.REDGIFS
@@ -245,28 +247,43 @@ data class PostData(
             else -> PostType.LINK
         }
 
+    private fun GalleryItem.toGalleryMedia(): GalleryMedia? {
+        val thumb = previews?.let { previewList ->
+            previewList.firstOrNull { !it.url.isNullOrBlank() && it.width >= 150 }?.url
+                ?: previewList.lastOrNull { !it.url.isNullOrBlank() }?.url
+        } ?: image?.url
+        return image?.media?.copy(thumbnailUrl = thumb)
+    }
+
     // Reddit's API provides two lists of gallery items:
     // - gallery_data which is ordered but only contains IDs and captions
     // - media_metadata which contains all the URLs but is unordered
     // Therefore, we need to map the IDs from gallery_data with the URLs from media_metadata
-    // to have an ordered list of items
+    // to have an ordered list of items.
+    // On NSFW galleries, Reddit may return gallery_data=null while still returning media_metadata,
+    // so fall back to media_metadata directly (and to crosspost_parent_list for crossposted galleries).
     val gallery: List<GalleryMedia>
-        get() = galleryData?.items?.mapNotNull { galleryDataItem ->
-            mediaMetadata?.items?.find { galleryItem ->
-                galleryItem.id == galleryDataItem.mediaId
-            }?.let { item ->
-                val thumb = item.previews?.let { previews ->
-                    previews.firstOrNull { !it.url.isNullOrBlank() && it.width >= 150 }?.url
-                        ?: previews.lastOrNull { !it.url.isNullOrBlank() }?.url
-                } ?: item.image?.url
-                item.image?.media?.copy(thumbnailUrl = thumb)
+        get() {
+            val ordered = galleryData?.items?.mapNotNull { galleryDataItem ->
+                mediaMetadata?.items?.find { galleryItem ->
+                    galleryItem.id == galleryDataItem.mediaId
+                }?.toGalleryMedia()
+            }.orEmpty()
+            if (ordered.isNotEmpty()) return ordered
+
+            if (isRedditGallery == true || url.contains("reddit.com/gallery/", ignoreCase = true)) {
+                val fallback = mediaMetadata?.items?.mapNotNull { it.toGalleryMedia() }.orEmpty()
+                if (fallback.isNotEmpty()) return fallback
             }
-        } ?: emptyList()
+
+            return crossposts?.firstOrNull()?.gallery ?: emptyList()
+        }
 
     private fun firstOrderedGalleryItem(): GalleryItem? =
         galleryData?.items?.firstOrNull()?.let { first ->
             mediaMetadata?.items?.find { it.id == first.mediaId }
-        }
+        } ?: mediaMetadata?.items?.firstOrNull()
+            ?: crossposts?.firstOrNull()?.firstOrderedGalleryItem()
 
     val previewUrl: String?
         get() = mediaPreview?.images?.getOrNull(0)?.imageSource?.url

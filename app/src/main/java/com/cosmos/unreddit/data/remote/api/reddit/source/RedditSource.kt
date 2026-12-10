@@ -152,7 +152,14 @@ class RedditSource @Inject constructor(
                 val html = commentsResponse.string()
                 val isBlockedOrChallenge = !html.contains("shreddit-comment", ignoreCase = true) &&
                     (html.contains("blocked by network security", ignoreCase = true) ||
-                        html.contains("namedItem(\"solution\")"))
+                        html.contains("namedItem(\"solution\")") ||
+                        (postData.isOver18 && (
+                            html.contains("nsfw-blocking", ignoreCase = true) ||
+                                html.contains("xpromo-nsfw", ignoreCase = true) ||
+                                html.contains("mature content", ignoreCase = true) ||
+                                html.contains("confirm your age", ignoreCase = true) ||
+                                html.contains("log in to view", ignoreCase = true)
+                            )))
                 if (isBlockedOrChallenge) {
                     Listing(
                         "Listing",
@@ -160,7 +167,11 @@ class RedditSource @Inject constructor(
                             COMMENT_FETCH_ERROR_MARKER,
                             403,
                             emptyList(),
-                            "Blocked by Reddit verification",
+                            if (postData.isOver18) {
+                                "Reddit restricts anonymous access to NSFW comments"
+                            } else {
+                                "Blocked by Reddit verification"
+                            },
                             null
                         )
                     )

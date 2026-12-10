@@ -267,6 +267,7 @@ class PostDetailsFragment : BaseFragment(),
         binding.appBar.label.text = post.title
         postAdapter.setPost(post, fromCache)
         commentAdapter.postEntity = post
+        resourceStateAdapter.isOver18 = post.isOver18
         viewModel.insertPostInHistory(post.id)
     }
 

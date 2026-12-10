@@ -4,10 +4,10 @@ import android.webkit.MimeTypeMap
 import java.util.Locale
 
 val String.extension: String
-    get() = MimeTypeMap.getFileExtensionFromUrl(this)
+    get() = MimeTypeMap.getFileExtensionFromUrl(this) ?: ""
 
 val String.mimeType: String
-    get() = MimeTypeMap.getSingleton().getMimeTypeFromUrl(this) ?: ""
+    get() = MimeTypeMap.getSingleton()?.getMimeTypeFromUrl(this) ?: ""
 
 val String.sum: Int
     get() = this.sumOf { it.code }

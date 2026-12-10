@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.transition.Slide
 import androidx.transition.TransitionManager
@@ -16,7 +17,7 @@ import com.google.android.material.card.MaterialCardView
 class InfoBarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = R.attr.materialCardViewStyle
+    defStyleAttr: Int = com.google.android.material.R.attr.materialCardViewStyle
 ) : MaterialCardView(context, attrs, defStyleAttr) {
 
     private val transition: Slide by lazy {
@@ -97,6 +98,11 @@ class InfoBarView @JvmOverloads constructor(
         }
 
         transition.slideEdge = slideEdge
+    }
+
+    fun setMessage(@StringRes resId: Int) {
+        textMessage = context.getString(resId)
+        message.text = textMessage
     }
 
     fun setActionClickListener(action: () -> Unit) {

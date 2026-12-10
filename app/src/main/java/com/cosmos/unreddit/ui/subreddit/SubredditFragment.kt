@@ -57,10 +57,12 @@ import com.cosmos.unreddit.util.extension.toPixels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.lifecycle.lifecycleScope
+import androidx.paging.LoadState
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -81,6 +83,9 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
     private val args: SubredditFragmentArgs by navArgs()
 
     private lateinit var postListAdapter: PostListAdapter
+
+    private var latestShowNsfw: Boolean = false
+    private var lastRefreshErrorCode: Int? = null
 
     private var isSubscribeEnabled: Boolean
         get() = bindingAbout.subredditSubscribeButton.isEnabled
@@ -152,6 +157,7 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
         launchRepeat(Lifecycle.State.STARTED) {
             launch {
                 combine(viewModel.contentPreferences, viewModel.about) { prefs, about ->
+                    latestShowNsfw = prefs.showNsfw
                     if (about.dataValue?.over18 == true) {
                         prefs.copy(showNsfwPreview = true)
                     } else {
@@ -159,6 +165,7 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
                     }
                 }.collect {
                     postListAdapter.contentPreferences = it
+                    updateRestrictionMessages()
                 }
             }
 
@@ -295,6 +302,11 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
             ) {
                 showRetryBar()
             }
+            addLoadStateListener { loadState ->
+                val refreshError = (loadState.source.refresh as? LoadState.Error)?.error
+                lastRefreshErrorCode = (refreshError as? HttpException)?.code()
+                updateRestrictionMessages()
+            }
         }
         bindingContent.listPost.apply {
             applyWindowInsets(left = false, top = false, right = false)
@@ -430,9 +442,29 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
     }
 
     private fun showRetryBar() {
+        updateRestrictionMessages()
         if (!bindingContent.loadingState.infoRetry.isVisible) {
             bindingContent.loadingState.infoRetry.show()
         }
+    }
+
+    private fun updateRestrictionMessages() {
+        val loadingState = _bindingContent?.loadingState ?: return
+        val isOver18 = viewModel.about.value.dataValue?.over18 == true
+
+        val emptyTextRes = when {
+            isOver18 && !latestShowNsfw -> R.string.empty_data_nsfw_hidden
+            isOver18 -> R.string.empty_data_nsfw_subreddit_restricted
+            else -> R.string.empty_data
+        }
+        loadingState.textEmptyData.setText(emptyTextRes)
+
+        val retryMessageRes = if (isOver18 && lastRefreshErrorCode == 403) {
+            R.string.subreddit_nsfw_restricted_message
+        } else {
+            R.string.network_retry_message
+        }
+        loadingState.infoRetry.setMessage(retryMessageRes)
     }
 
     private fun scrollToTop() {

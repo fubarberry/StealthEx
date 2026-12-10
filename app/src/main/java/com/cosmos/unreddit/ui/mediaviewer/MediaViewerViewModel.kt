@@ -268,7 +268,11 @@ class MediaViewerViewModel
                 }.map { listings ->
                     postMapper.dataToEntity(PostUtil.getPostData(listings)).gallery
                 }.collect {
-                    setMedia(it)
+                    if (it.isNotEmpty()) {
+                        setMedia(it)
+                    } else {
+                        _media.value = Resource.Error(404)
+                    }
                 }
             }
             MediaType.TWITTER -> {
